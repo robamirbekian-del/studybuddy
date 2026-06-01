@@ -26,6 +26,8 @@ export default function AccountPage() {
   const [supabase, setSupabase] = useState(null)
 
   useEffect(() => {
+    let authSubscription = null
+
     async function init() {
       const { createClient } = await import('@supabase/supabase-js')
       const client = createClient(
@@ -34,9 +36,16 @@ export default function AccountPage() {
       )
       setSupabase(client)
 
+      const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+        if (session?.user) setUser(session.user)
+      })
+      authSubscription = subscription
+
       const { data: { session } } = await client.auth.getSession()
       if (!session) { router.push('/'); return }
-      setUser(session.user)
+
+      const { data: { user: freshUser } } = await client.auth.getUser()
+      setUser(freshUser ?? session.user)
 
       const { data: profileData } = await client
         .from('profiles')
@@ -63,7 +72,10 @@ export default function AccountPage() {
 
       setLoading(false)
     }
+
     init()
+
+    return () => authSubscription?.unsubscribe()
   }, [])
 
   function openEdit(field, label, type, value, options) {
@@ -88,7 +100,8 @@ export default function AccountPage() {
     } else {
       await supabase.from('profiles').upsert({ id: user.id, ...profile, [editField]: editValue })
       if (editField === 'full_name') {
-        await supabase.auth.updateUser({ data: { full_name: editValue } })
+        const { data } = await supabase.auth.updateUser({ data: { full_name: editValue } })
+        if (data?.user) setUser(data.user)
       }
       setProfile(prev => ({ ...prev, [editField]: editValue }))
     }

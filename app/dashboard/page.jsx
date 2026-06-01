@@ -53,7 +53,8 @@ export default function DashboardPage() {
       router.push('/')
       return
     }
-    setUser(session.user)
+    const { data: { user: freshUser } } = await supabase.auth.getUser()
+    setUser(freshUser ?? session.user)
     await fetchArticles(session.user.id)
     await fetchAttempts(session.user.id)
     setLoading(false)
