@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
@@ -18,6 +18,8 @@ export default function DashboardPage() {
   const [articleText, setArticleText] = useState('')
   const [articleName, setArticleName] = useState('')
   const [saving, setSaving] = useState(false)
+  const [pdfUploading, setPdfUploading] = useState(false)
+  const fileInputRef = useRef(null)
 
   // Quiz settings modal
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -37,6 +39,12 @@ export default function DashboardPage() {
 
   useEffect(() => {
     checkUser()
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) setUser(session.user)
+    })
+
+    return () => subscription.unsubscribe()
   }, [])
 
   async function checkUser() {
@@ -98,6 +106,26 @@ export default function DashboardPage() {
       setArticleName('')
     }
     setSaving(false)
+  }
+
+  async function handlePdfUpload(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setPdfUploading(true)
+    const form = new FormData()
+    form.append('file', file)
+    try {
+      const res = await fetch('/api/parse-pdf', { method: 'POST', body: form })
+      const data = await res.json()
+      if (data.error) throw new Error(data.error)
+      setArticleText(data.text)
+      if (!articleName.trim()) setArticleName(file.name.replace(/\.pdf$/i, ''))
+    } catch (err) {
+      alert('Error reading PDF: ' + err.message)
+    } finally {
+      setPdfUploading(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
   }
 
   async function deleteSelected() {
@@ -281,7 +309,7 @@ export default function DashboardPage() {
         <div className="overlay open" onClick={e => e.target === e.currentTarget && setModalOpen(false)}>
           <div className="modal">
             <div className="modal-title">Add a new article</div>
-            <div className="modal-sub">Give it a name and paste the content below.</div>
+            <div className="modal-sub">Give it a name, paste content, or upload a PDF.</div>
             <div style={{ marginBottom: 12 }}>
               <input
                 type="text"
@@ -290,6 +318,21 @@ export default function DashboardPage() {
                 onChange={e => setArticleName(e.target.value)}
                 style={{ width: '100%', padding: '11px 13px', background: 'var(--input-bg)', border: '2px solid transparent', borderRadius: 9, fontFamily: 'Manrope', fontSize: '0.9rem', outline: 'none', marginBottom: 10 }}
               />
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/pdf"
+                style={{ display: 'none' }}
+                onChange={handlePdfUpload}
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={pdfUploading}
+                style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 10, padding: '9px 16px', background: 'var(--input-bg)', border: '2px dashed var(--border)', borderRadius: 9, fontFamily: 'Manrope', fontSize: '0.88rem', fontWeight: 600, color: pdfUploading ? 'var(--light)' : 'var(--purple)', cursor: pdfUploading ? 'not-allowed' : 'pointer' }}
+              >
+                {pdfUploading ? '⏳ Extracting text…' : '📄 Upload PDF'}
+              </button>
               <textarea
                 placeholder="Paste your article, notes, or textbook excerpt here…"
                 value={articleText}

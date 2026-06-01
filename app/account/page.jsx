@@ -18,6 +18,7 @@ export default function AccountPage() {
   const [editOptions, setEditOptions] = useState(null)
   const [confirmValue, setConfirmValue] = useState('')
   const [saving, setSaving] = useState(false)
+  const [displayPassword, setDisplayPassword] = useState('')
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [articleCount, setArticleCount] = useState(0)
   const [quizCount, setQuizCount] = useState(0)
@@ -81,10 +82,14 @@ export default function AccountPage() {
     if (editField === 'password') {
       if (editValue !== confirmValue) { alert('Passwords do not match!'); setSaving(false); return }
       await supabase.auth.updateUser({ password: editValue })
+      setDisplayPassword(editValue)
     } else if (editField === 'email') {
       await supabase.auth.updateUser({ email: editValue })
     } else {
-      await supabase.from('profiles').update({ [editField]: editValue }).eq('id', user.id)
+      await supabase.from('profiles').upsert({ id: user.id, ...profile, [editField]: editValue })
+      if (editField === 'full_name') {
+        await supabase.auth.updateUser({ data: { full_name: editValue } })
+      }
       setProfile(prev => ({ ...prev, [editField]: editValue }))
     }
     setSaving(false)
@@ -182,7 +187,7 @@ export default function AccountPage() {
                 <div>
                   <div className="acct-row-label">Password</div>
                   <div className="pw-wrap">
-                    <span className="pw-dots">{pwVisible ? 'YourPassword' : '••••••••••••'}</span>
+                    <span className="pw-dots">{pwVisible && displayPassword ? displayPassword : '••••••••••••'}</span>
                     <button className="eye-btn" onClick={() => setPwVisible(!pwVisible)}>{pwVisible ? '🙈' : '👁️'}</button>
                   </div>
                 </div>
