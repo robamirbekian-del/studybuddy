@@ -33,6 +33,7 @@ export default function DashboardPage() {
   const [historyOpen, setHistoryOpen] = useState(false)
   const [historyArticle, setHistoryArticle] = useState(null)
   const [historyAttempts, setHistoryAttempts] = useState([])
+  const [reviewAttempt, setReviewAttempt] = useState(null)
 
   // Selected rows for delete
   const [selected, setSelected] = useState([])
@@ -180,6 +181,7 @@ export default function DashboardPage() {
     setHistoryArticle(article)
     const articleAttempts = getArticleAttempts(article.id)
     setHistoryAttempts(articleAttempts)
+    setReviewAttempt(null)
     setHistoryOpen(true)
   }
 
@@ -398,44 +400,111 @@ export default function DashboardPage() {
 
       {/* HISTORY MODAL */}
       {historyOpen && historyArticle && (
-        <div className="overlay open" onClick={e => e.target === e.currentTarget && setHistoryOpen(false)}>
+        <div className="overlay open" onClick={e => e.target === e.currentTarget && (setHistoryOpen(false), setReviewAttempt(null))}>
           <div className="modal" style={{ maxWidth: 640 }}>
-            <div className="modal-title">Quiz History</div>
-            <div className="modal-sub">📄 {historyArticle.name}</div>
 
-            {historyAttempts.length === 0 ? (
-              <p style={{ color: 'var(--mid)', fontSize: '0.9rem' }}>No attempts yet.</p>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 400, overflowY: 'auto' }}>
-                {historyAttempts.map((attempt, i) => {
-                  const bc = attempt.pct >= 80 ? 'var(--success)' : attempt.pct >= 60 ? '#f59e0b' : 'var(--danger)'
-                  const bdg = attempt.pct >= 80 ? 'hi' : attempt.pct >= 60 ? 'mid' : 'lo'
-                  const date = new Date(attempt.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-                  const best = Math.max(...historyAttempts.map(a => a.pct))
-                  return (
-                    <div key={attempt.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px', background: attempt.pct === best ? '#f5f3ff' : 'var(--bg)', borderRadius: 10, border: '1px solid var(--border)' }}>
-                      <div style={{ fontFamily: 'Sora', fontWeight: 700, color: 'var(--mid)', minWidth: 32 }}>#{historyAttempts.length - i}</div>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: '0.88rem', fontWeight: 500 }}>{date}</div>
-                        <div style={{ height: 5, background: 'var(--border)', borderRadius: 3, marginTop: 5, overflow: 'hidden' }}>
-                          <div style={{ height: '100%', width: `${attempt.pct}%`, background: bc, borderRadius: 3 }}></div>
+            {reviewAttempt ? (
+              /* ── REVIEW VIEW ── */
+              <>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 2 }}>
+                  <button
+                    onClick={() => setReviewAttempt(null)}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 700, color: 'var(--purple)', padding: '4px 0', fontFamily: 'Manrope' }}
+                  >
+                    ← Back
+                  </button>
+                  <div className="modal-title" style={{ margin: 0 }}>Attempt Review</div>
+                </div>
+                <div className="modal-sub" style={{ marginBottom: 14 }}>
+                  {new Date(reviewAttempt.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  {' — '}{reviewAttempt.pct}% &nbsp;({reviewAttempt.score}/{reviewAttempt.total} correct)
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 420, overflowY: 'auto' }}>
+                  {reviewAttempt.questions?.map((q, i) => {
+                    const ans = reviewAttempt.answers?.[i]
+                    const correct = ans?.isCorrect
+                    return (
+                      <div key={i} style={{ padding: '12px 14px', borderRadius: 10, border: `1.5px solid ${correct ? '#bbf7d0' : '#fecaca'}`, background: correct ? '#f0fdf4' : '#fff5f5' }}>
+                        <div style={{ display: 'flex', gap: 9, alignItems: 'flex-start', marginBottom: correct ? 6 : 8 }}>
+                          <span style={{ fontSize: '1rem', lineHeight: 1.4 }}>{correct ? '✅' : '❌'}</span>
+                          <div style={{ fontWeight: 600, fontSize: '0.88rem', lineHeight: 1.4, color: 'var(--dark)' }}>Q{i + 1}: {q.q}</div>
                         </div>
+                        {correct ? (
+                          <div style={{ paddingLeft: 26, fontSize: '0.84rem', color: '#16a34a', fontWeight: 500 }}>
+                            ✓ {q.opts[q.ans]}
+                          </div>
+                        ) : (
+                          <div style={{ paddingLeft: 26, display: 'flex', flexDirection: 'column', gap: 3 }}>
+                            <div style={{ fontSize: '0.84rem', color: '#dc2626', fontWeight: 500 }}>
+                              ✗ You answered: {ans?.selected !== undefined ? q.opts[ans.selected] : '—'}
+                            </div>
+                            <div style={{ fontSize: '0.84rem', color: '#16a34a', fontWeight: 500 }}>
+                              ✓ Correct: {q.opts[q.ans]}
+                            </div>
+                          </div>
+                        )}
                       </div>
-                      <span className={`score-badge ${bdg}`}>{attempt.pct}%</span>
-                      <span style={{ fontSize: '0.8rem', color: 'var(--light)' }}>{attempt.score}/{attempt.total}</span>
-                      {attempt.pct === best && <span className="best-tag">⭐ Best</span>}
-                    </div>
-                  )
-                })}
-              </div>
+                    )
+                  }) ?? (
+                    <p style={{ color: 'var(--mid)', fontSize: '0.9rem' }}>No question data for this attempt.</p>
+                  )}
+                </div>
+
+                <div className="modal-actions" style={{ marginTop: 16 }}>
+                  <button className="btn-cancel" onClick={() => setReviewAttempt(null)}>← Back to History</button>
+                  <button className="btn-save" onClick={() => { setHistoryOpen(false); setReviewAttempt(null); setSelectedArticle(historyArticle); setSettingsOpen(true) }}>
+                    Try Again ↺
+                  </button>
+                </div>
+              </>
+            ) : (
+              /* ── LIST VIEW ── */
+              <>
+                <div className="modal-title">Quiz History</div>
+                <div className="modal-sub">📄 {historyArticle.name}</div>
+
+                {historyAttempts.length === 0 ? (
+                  <p style={{ color: 'var(--mid)', fontSize: '0.9rem' }}>No attempts yet.</p>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 400, overflowY: 'auto' }}>
+                    {historyAttempts.map((attempt, i) => {
+                      const bc = attempt.pct >= 80 ? 'var(--success)' : attempt.pct >= 60 ? '#f59e0b' : 'var(--danger)'
+                      const bdg = attempt.pct >= 80 ? 'hi' : attempt.pct >= 60 ? 'mid' : 'lo'
+                      const date = new Date(attempt.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                      const best = Math.max(...historyAttempts.map(a => a.pct))
+                      return (
+                        <div
+                          key={attempt.id}
+                          onClick={() => setReviewAttempt(attempt)}
+                          style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px', background: attempt.pct === best ? '#f5f3ff' : 'var(--bg)', borderRadius: 10, border: '1px solid var(--border)' }}
+                        >
+                          <div style={{ fontFamily: 'Sora', fontWeight: 700, color: 'var(--mid)', minWidth: 32 }}>#{historyAttempts.length - i}</div>
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontSize: '0.88rem', fontWeight: 500 }}>{date}</div>
+                            <div style={{ height: 5, background: 'var(--border)', borderRadius: 3, marginTop: 5, overflow: 'hidden' }}>
+                              <div style={{ height: '100%', width: `${attempt.pct}%`, background: bc, borderRadius: 3 }}></div>
+                            </div>
+                          </div>
+                          <span className={`score-badge ${bdg}`}>{attempt.pct}%</span>
+                          <span style={{ fontSize: '0.8rem', color: 'var(--light)' }}>{attempt.score}/{attempt.total}</span>
+                          {attempt.pct === best && <span className="best-tag">⭐ Best</span>}
+                          <span style={{ fontSize: '0.75rem', color: 'var(--purple)', fontWeight: 700 }}>Review →</span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+
+                <div className="modal-actions" style={{ marginTop: 16 }}>
+                  <button className="btn-cancel" onClick={() => setHistoryOpen(false)}>Close</button>
+                  <button className="btn-save" onClick={() => { setHistoryOpen(false); setSelectedArticle(historyArticle); setSettingsOpen(true) }}>
+                    Try Again ↺
+                  </button>
+                </div>
+              </>
             )}
 
-            <div className="modal-actions" style={{ marginTop: 16 }}>
-              <button className="btn-cancel" onClick={() => setHistoryOpen(false)}>Close</button>
-              <button className="btn-save" onClick={() => { setHistoryOpen(false); setSelectedArticle(historyArticle); setSettingsOpen(true) }}>
-                Try Again ↺
-              </button>
-            </div>
           </div>
         </div>
       )}
