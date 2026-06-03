@@ -167,6 +167,7 @@ export default function DashboardPage() {
         articleId: selectedArticle.id,
         articleName: selectedArticle.name,
         userId: user.id,
+        difficulty: difficulty.toLowerCase(),
       }))
 
       router.push('/quiz')
@@ -202,7 +203,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: 'linear-gradient(150deg, #f5f0ff 0%, #eef2ff 35%, #dbeafe 70%, #eff6ff 100%)' }}>
 
       {/* TOPBAR */}
       <div className="topbar">
@@ -224,6 +225,41 @@ export default function DashboardPage() {
 
       {/* BODY */}
       <div className="body-wrap">
+        {/* HERO */}
+        <div className="dash-hero">
+          <div className="dash-hero-eyebrow">Welcome back</div>
+          <div className="dash-hero-title">Keep it up, {firstName}! 🚀</div>
+          <div className="dash-hero-sub">
+            {articles.length === 0
+              ? 'Add your first article and start a quiz to track your progress.'
+              : attempts.length === 0
+              ? `You have ${articles.length} article${articles.length > 1 ? 's' : ''} ready — take a quiz to see your stats!`
+              : 'You\'re making great progress. Keep studying!'}
+          </div>
+          <div className="dash-hero-stats">
+            <div className="dash-hero-stat">
+              <div className="dash-hero-stat-num">{articles.length}</div>
+              <div className="dash-hero-stat-lbl">Articles</div>
+            </div>
+            <div className="dash-hero-divider"></div>
+            <div className="dash-hero-stat">
+              <div className="dash-hero-stat-num">{attempts.length}</div>
+              <div className="dash-hero-stat-lbl">Quizzes</div>
+            </div>
+            {attempts.length > 0 && (
+              <>
+                <div className="dash-hero-divider"></div>
+                <div className="dash-hero-stat">
+                  <div className="dash-hero-stat-num">
+                    {Math.round(attempts.reduce((s, a) => s + a.pct, 0) / attempts.length)}%
+                  </div>
+                  <div className="dash-hero-stat-lbl">Avg Score</div>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
         <h1 className="page-title">My Study Articles</h1>
         <p className="page-sub">Select an article and hit Test to generate a personalised quiz.</p>
         <div className="hint">☑️ Tick boxes to select articles, then press <strong style={{ marginLeft: 3 }}>Delete</strong> to remove them.</div>

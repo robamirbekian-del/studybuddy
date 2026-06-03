@@ -4,6 +4,35 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+
+const CONFETTI = [
+  { id: 0,  left: '10%', color: '#6366f1', delay: 0.0,  dur: 2.2, w: 8,  h: 12, round: false },
+  { id: 1,  left: '20%', color: '#f97316', delay: 0.2,  dur: 2.5, w: 10, h: 8,  round: true  },
+  { id: 2,  left: '30%', color: '#0d9488', delay: 0.1,  dur: 2.0, w: 6,  h: 14, round: false },
+  { id: 3,  left: '40%', color: '#db2777', delay: 0.4,  dur: 2.3, w: 9,  h: 9,  round: true  },
+  { id: 4,  left: '50%', color: '#d97706', delay: 0.0,  dur: 2.6, w: 7,  h: 11, round: false },
+  { id: 5,  left: '60%', color: '#818cf8', delay: 0.3,  dur: 2.1, w: 11, h: 7,  round: true  },
+  { id: 6,  left: '70%', color: '#22c55e', delay: 0.15, dur: 2.4, w: 8,  h: 10, round: false },
+  { id: 7,  left: '80%', color: '#f97316', delay: 0.5,  dur: 2.2, w: 10, h: 6,  round: true  },
+  { id: 8,  left: '15%', color: '#6366f1', delay: 0.6,  dur: 2.8, w: 6,  h: 12, round: false },
+  { id: 9,  left: '25%', color: '#db2777', delay: 0.35, dur: 2.3, w: 9,  h: 8,  round: true  },
+  { id: 10, left: '35%', color: '#0d9488', delay: 0.7,  dur: 2.5, w: 7,  h: 13, round: false },
+  { id: 11, left: '45%', color: '#d97706', delay: 0.25, dur: 2.0, w: 11, h: 9,  round: false },
+  { id: 12, left: '55%', color: '#6366f1', delay: 0.45, dur: 2.7, w: 8,  h: 7,  round: true  },
+  { id: 13, left: '65%', color: '#22c55e', delay: 0.1,  dur: 2.2, w: 10, h: 11, round: false },
+  { id: 14, left: '75%', color: '#f97316', delay: 0.55, dur: 2.4, w: 6,  h: 9,  round: true  },
+  { id: 15, left: '85%', color: '#818cf8', delay: 0.8,  dur: 2.6, w: 9,  h: 7,  round: false },
+  { id: 16, left: '5%',  color: '#db2777', delay: 0.65, dur: 2.1, w: 7,  h: 14, round: true  },
+  { id: 17, left: '92%', color: '#0d9488', delay: 0.3,  dur: 2.9, w: 10, h: 8,  round: false },
+  { id: 18, left: '12%', color: '#d97706', delay: 0.9,  dur: 2.3, w: 8,  h: 10, round: true  },
+  { id: 19, left: '38%', color: '#6366f1', delay: 0.4,  dur: 2.5, w: 12, h: 6,  round: false },
+  { id: 20, left: '58%', color: '#22c55e', delay: 0.15, dur: 2.7, w: 7,  h: 13, round: false },
+  { id: 21, left: '72%', color: '#f97316', delay: 0.75, dur: 2.0, w: 9,  h: 9,  round: true  },
+  { id: 22, left: '88%', color: '#818cf8', delay: 0.5,  dur: 2.4, w: 11, h: 7,  round: false },
+  { id: 23, left: '48%', color: '#db2777', delay: 0.85, dur: 2.2, w: 6,  h: 11, round: true  },
+  { id: 24, left: '22%', color: '#d97706', delay: 0.6,  dur: 2.8, w: 8,  h: 8,  round: false },
+]
+
 export default function QuizPage() {
   const router = useRouter()
 
@@ -91,6 +120,21 @@ export default function QuizPage() {
   if (showCongrats) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+        {CONFETTI.map(c => (
+          <div
+            key={c.id}
+            className="confetti-piece"
+            style={{
+              left: c.left,
+              width: c.w,
+              height: c.h,
+              background: c.color,
+              borderRadius: c.round ? '50%' : 2,
+              animationDelay: `${c.delay}s`,
+              animationDuration: `${c.dur}s`,
+            }}
+          />
+        ))}
         <div className="topbar">
           <div className="topbar-logo">StudyBuddy<span>.</span></div>
         </div>
@@ -162,7 +206,7 @@ export default function QuizPage() {
         </div>
 
         {/* Question card */}
-        <div className="q-card">
+        <div className={`q-card difficulty-${(quizData.difficulty || 'medium').toLowerCase()}`}>
           <div className="q-text">{q.q}</div>
           <div className="opts">
             {q.opts.map((opt, idx) => (
