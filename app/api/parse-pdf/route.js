@@ -21,7 +21,8 @@ export async function POST(request) {
 
     return Response.json({ text })
   } catch (error) {
-    console.error('PDF parse error:', error)
+    console.error('[parse-pdf] error:', error?.message ?? error)
+    console.error('[parse-pdf] stack:', error?.stack)
     return Response.json({ error: 'Failed to extract text from PDF.' }, { status: 500 })
   }
 }
