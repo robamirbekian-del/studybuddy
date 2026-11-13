@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
-const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+const supabase = createClient('https://tojfdqqbbrfkcbzzbhro.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRvamZkcXFiYnJma2NienpiaHJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkxMzk5MzIsImV4cCI6MjA5NDcxNTkzMn0.jCubiSRzjSFAIi1gYEONE9-Olyf7_JEuOnWTp259pC8')
 import Link from 'next/link'
 
 export default function SignUpPage() {

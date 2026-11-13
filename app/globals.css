@@ -376,10 +376,83 @@ body {
 @keyframes feedbackPop { 0% { transform: scale(0.5); opacity: 0; } 70% { transform: scale(1.2); } 100% { transform: scale(1); opacity: 1; } }
 @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
+/* ── ACCESSIBILITY HELPERS ── */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+/* Visible keyboard focus everywhere (mouse clicks don't trigger :focus-visible). */
+:where(a, button, select, textarea, input, [tabindex]):focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+a.dd-item { display: block; text-decoration: none; }
+
+/* ── ARTICLE TO QUIZ ── */
+.aq-card { background: var(--white); border: 1px solid var(--border); border-radius: 14px; padding: 24px; box-shadow: var(--shadow-md); }
+.aq-textarea { width: 100%; min-height: 260px; padding: 14px 16px; background: var(--input-bg); border: 2px solid transparent; border-radius: 10px; resize: vertical; font-family: 'Manrope', sans-serif; font-size: 0.93rem; line-height: 1.6; color: var(--text); transition: border-color 0.2s; }
+.aq-textarea:focus { border-color: var(--purple); background: var(--white); }
+.aq-textarea:focus-visible { outline: none; } /* the purple border is the focus indicator */
+.aq-textarea[aria-invalid="true"] { border-color: var(--danger); }
+.aq-textarea::placeholder { color: var(--light); }
+.aq-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 8px 0 22px; font-size: 0.8rem; color: var(--mid); }
+.aq-meta .warn { color: #b45309; }
+.aq-meta .over { color: var(--danger); font-weight: 600; }
+.aq-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.aq-options { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+.aq-options fieldset { border: none; min-width: 0; }
+
+/* Segmented control built from real radio buttons (arrow keys work natively). */
+.seg { display: flex; gap: 4px; background: var(--input-bg); border-radius: 10px; padding: 4px; }
+.seg label { flex: 1; position: relative; text-align: center; padding: 9px 6px; border-radius: 7px; font-size: 0.88rem; font-weight: 600; color: var(--mid); cursor: pointer; transition: all 0.15s; text-transform: capitalize; }
+.seg label:hover { color: var(--purple); }
+.seg label:has(input:checked) { background: var(--white); color: var(--purple); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.seg label:has(input:focus-visible) { outline: 3px solid var(--purple); outline-offset: 1px; }
+
+/* Answer options: the radio is visually hidden, the .opt label is the target. */
+.opts-fieldset { border: none; min-width: 0; }
+.opt:has(input:focus-visible) { outline: 3px solid var(--purple); outline-offset: 2px; }
+.opt:has(input:disabled) { cursor: default; }
+.opt-mark { margin-left: auto; font-weight: 700; font-size: 0.82rem; white-space: nowrap; }
+.opt.ok .opt-mark { color: #166534; }
+.opt.bad .opt-mark { color: #991b1b; }
+.q-text:focus { outline: none; } /* receives focus programmatically for screen readers only */
+
+.aq-explain { margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: var(--purple-bg); border: 1px solid #c7d2fe; font-size: 0.9rem; line-height: 1.55; }
+.aq-explain strong { font-family: 'Sora', sans-serif; }
+.aq-explain.ok { background: #f0fdf4; border-color: #bbf7d0; }
+.aq-explain.bad { background: #fff5f5; border-color: #fecaca; }
+.q-actions { gap: 12px; flex-wrap: wrap; }
+
+.aq-loading { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 56px 24px; }
+
+.aq-results { text-align: center; padding: 8px 0 32px; }
+.aq-results h1:focus { outline: none; }
+.aq-review { text-align: left; margin-top: 32px; }
+.aq-review h2 { font-family: 'Sora', sans-serif; font-size: 1.1rem; margin-bottom: 12px; }
+.aq-review ol { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.aq-review li { padding: 14px 16px; border-radius: 10px; border: 1.5px solid #fecaca; background: #fff5f5; }
+.aq-review .rq { font-weight: 700; font-size: 0.92rem; line-height: 1.45; margin-bottom: 8px; color: var(--dark); }
+.aq-review .ra { font-size: 0.86rem; font-weight: 500; margin-bottom: 3px; }
+.aq-review .ra.bad { color: #b91c1c; }
+.aq-review .ra.ok { color: #15803d; }
+.aq-review .rx { font-size: 0.85rem; color: var(--mid); margin-top: 6px; line-height: 1.5; }
+.aq-perfect { margin-top: 24px; color: var(--success); font-weight: 600; }
+
+.hero-cta { margin-top: 18px; background: #fff; color: var(--purple-dark); border: none; border-radius: 20px; padding: 9px 20px; font-family: 'Sora', sans-serif; font-size: 0.85rem; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-block; position: relative; z-index: 1; transition: all 0.15s; }
+.hero-cta:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0,0,0,0.18); }
+.hero-cta:focus-visible { outline-color: #fff; }
+
 /* ── RESPONSIVE ── */
 @media (max-width: 768px) {
   .auth-right { display: none; }
   .auth-left { flex: 1; padding: 40px 28px; }
   .topbar { padding: 0 20px; }
   .body-wrap { padding: 32px 20px; }
+}
+@media (max-width: 560px) {
+  .greeting { display: none; }
+  .body-wrap { padding: 24px 16px; }
+  .aq-card, .q-card { padding: 18px; }
+  .aq-options { grid-template-columns: 1fr; }
+  .aq-textarea { min-height: 200px; }
+  .q-actions .btn-submit, .congrats-btns > button { flex: 1 1 100%; }
+  .congrats-pct { font-size: 3.6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

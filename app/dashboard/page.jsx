@@ -2,7 +2,9 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
+import { apiKeyHeaders } from '@/lib/apiKey'
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
 
 export default function DashboardPage() {
@@ -149,7 +151,7 @@ export default function DashboardPage() {
     try {
       const res = await fetch('/api/generate-quiz', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...apiKeyHeaders() },
         body: JSON.stringify({
           text: selectedArticle.content,
           difficulty,
@@ -215,7 +217,9 @@ export default function DashboardPage() {
             👤
             {ddOpen && (
               <div className="dropdown open">
+                <Link href="/article-quiz" className="dd-item">Article to Quiz</Link>
                 <div className="dd-item" onClick={() => router.push('/account')}>My Account</div>
+                <div className="dd-item" onClick={() => router.push('/account')}>🔑 API Key</div>
                 <div className="dd-item red" onClick={logout}>Logout</div>
               </div>
             )}
@@ -258,6 +262,7 @@ export default function DashboardPage() {
               </>
             )}
           </div>
+          <Link href="/article-quiz" className="hero-cta">✨ Quick quiz: Article to Quiz →</Link>
         </div>
 
         <h1 className="page-title">My Study Articles</h1>

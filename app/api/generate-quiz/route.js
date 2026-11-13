@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { resolveApiKey } from '@/lib/apiKey'
 
 export async function POST(request) {
   try {
@@ -7,6 +8,14 @@ export async function POST(request) {
     if (!text || text.length < 50) {
       return NextResponse.json(
         { error: 'Article text too short' },
+        { status: 400 }
+      )
+    }
+
+    const apiKey = resolveApiKey(request)
+    if (!apiKey) {
+      return NextResponse.json(
+        { error: 'Add your Anthropic API key under Settings → My Account to generate quizzes.' },
         { status: 400 }
       )
     }
@@ -29,25 +38,30 @@ Rules:
 
 ARTICLE:
 ${text.substring(0, 4000)}`
-    console.log('API KEY:', process.env.ANTHROPIC_API_KEY?.substring(0, 10))
-    
+
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-api-key': process.env.ANTHROPIC_API_KEY,
+        'x-api-key': apiKey,
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
+        model: 'claude-sonnet-5-5',
         max_tokens: 2000,
         messages: [{ role: 'user', content: prompt }],
       }),
     })
 
     if (!response.ok) {
-      const err = await response.json()
-      throw new Error(err.error?.message || 'Anthropic API error')
+      if (response.status === 401) {
+        return NextResponse.json(
+          { error: 'Your Anthropic API key was rejected. Check it under Settings → My Account.' },
+          { status: 401 }
+        )
+      }
+      const err = await response.json().catch(() => null)
+      throw new Error(err?.error?.message || 'Anthropic API error')
     }
 
     const data = await response.json()
@@ -57,7 +71,12 @@ ${text.substring(0, 4000)}`
       .replace(/```json|```/g, '')
       .trim()
 
-    const parsed = JSON.parse(raw)
+    const start = raw.indexOf('{')
+    const end = raw.lastIndexOf('}')
+    const parsed = JSON.parse(start >= 0 ? raw.slice(start, end + 1) : raw)
+    if (!Array.isArray(parsed.questions) || parsed.questions.length === 0) {
+      throw new Error('The AI returned no questions. Please try again.')
+    }
 
     return NextResponse.json(parsed)
   } catch (error) {
