@@ -1,21 +1,39 @@
 # ── Dependencies ──────────────────────────────
 node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
 
-# ── Build output ──────────────────────────────
+# ── Build output (Next.js makes these) ────────
+/.next/
+/out/
+/build
+/coverage
 dist
 dist-ssr
+*.tsbuildinfo
+next-env.d.ts
 
-# ── Environment variables ─────────────────────
-# .env contains your secret API keys — never commit it
-.env
-.env.local
-.env.*.local
+# ── Secrets (API keys) — never commit these ───
+# .env.local holds the Next.js app's keys, config.local.js holds index.html's key.
+.env*
+!.env.example
+config.local.js
+*.pem
+
+# ── Vercel ────────────────────────────────────
+.vercel
 
 # ── Logs ──────────────────────────────────────
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+.pnpm-debug.log*
 
 # ── Editor files ──────────────────────────────
 .vscode
@@ -29,6 +47,3 @@ yarn-error.log*
 # ── OS files ──────────────────────────────────
 .DS_Store
 Thumbs.db
-
-# ── Private config (API keys) ─────────────────
-config.local.js
