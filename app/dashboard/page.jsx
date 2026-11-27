@@ -4,7 +4,6 @@ import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
-import { apiKeyHeaders } from '@/lib/apiKey'
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
 
 export default function DashboardPage() {
@@ -149,9 +148,16 @@ export default function DashboardPage() {
     setGenerating(true)
 
     try {
+      // The server checks this login token before it spends any Anthropic credits.
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) throw new Error('Please log in to generate a quiz.')
+
       const res = await fetch('/api/generate-quiz', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...apiKeyHeaders() },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
         body: JSON.stringify({
           text: selectedArticle.content,
           difficulty,

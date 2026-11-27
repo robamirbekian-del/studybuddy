@@ -19,7 +19,8 @@ dist-ssr
 next-env.d.ts
 
 # ── Secrets (API keys) — never commit these ───
-# .env.local holds the Next.js app's keys, config.local.js holds index.html's key.
+# .env.local holds the app's keys for local dev (on Vercel they live in Project Settings → Environment Variables).
+# config.local.js held the old single-file index.html's key — keep ignoring it in case a copy is still on disk.
 .env*
 !.env.example
 config.local.js

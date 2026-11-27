@@ -1,5 +1,4 @@
 import Anthropic from '@anthropic-ai/sdk'
-import { createClient } from '@supabase/supabase-js'
 import {
   MIN_ARTICLE_CHARS,
   MAX_ARTICLE_CHARS,
@@ -7,7 +6,7 @@ import {
   DIFFICULTIES,
 } from '@/lib/quiz/constants'
 import { extractJson, validateQuiz } from '@/lib/quiz/validateQuiz'
-import { resolveApiKey } from '@/lib/apiKey'
+import { getUserFromRequest } from '@/lib/auth'
 
 // Generation can take a while for 15 questions; let the platform (e.g. Vercel)
 // keep the function alive long enough for our own deadline below to fire first.
@@ -61,18 +60,6 @@ function json(body, status) {
   return Response.json(body, { status })
 }
 
-/** Confirm the request comes from a signed-in StudyBuddy user. */
-async function getUserFromRequest(request) {
-  const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
-  if (!token) return null
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  )
-  const { data, error } = await supabase.auth.getUser(token)
-  return error ? null : data.user
-}
-
 /** One call to Claude. Returns { quiz } on success or { invalid, refused } on a bad reply. */
 async function requestQuiz(client, { text, count, difficulty }, signal) {
   const response = await client.beta.messages.create(
@@ -116,8 +103,12 @@ export async function POST(request) {
   const user = await getUserFromRequest(request)
   if (!user) return json({ error: 'Please log in to generate a quiz.' }, 401)
 
-  const apiKey = resolveApiKey(request)
-  if (!apiKey) return json({ error: 'Add your Anthropic API key under Settings → My Account to generate quizzes.' }, 400)
+  // The key lives only in the server environment (Vercel env vars / .env.local) — never in the browser.
+  const apiKey = process.env.ANTHROPIC_API_KEY
+  if (!apiKey) {
+    console.error('[article-quiz] ANTHROPIC_API_KEY is not set')
+    return json({ error: "Quiz generation isn't set up on the server yet. Please try again later." }, 500)
+  }
 
   // ── Validate input (the page checks these too, but the server is the source of truth) ──
   let body
@@ -140,7 +131,7 @@ export async function POST(request) {
   if (!DIFFICULTIES.includes(difficulty)) return json({ error: 'Invalid difficulty.' }, 400)
 
   // ── Generate (retry once if the reply isn't a valid quiz) ──
-  // Uses the user's own key if they set one, else the server's. The SDK retries 429/5xx once itself.
+  // The SDK retries 429/5xx once itself.
   const client = new Anthropic({ apiKey, timeout: REQUEST_TIMEOUT_MS, maxRetries: 1 })
   const deadline = AbortSignal.timeout(TOTAL_DEADLINE_MS)
 
@@ -162,8 +153,8 @@ export async function POST(request) {
       return json({ error: 'StudyBuddy is busy right now. Please wait a minute and try again.' }, 429)
     }
     if (error instanceof Anthropic.AuthenticationError) {
-      console.error('[article-quiz] Anthropic rejected the API key')
-      return json({ error: 'Your Anthropic API key was rejected. Check it under Settings → My Account.' }, 401)
+      console.error('[article-quiz] Anthropic rejected the server API key')
+      return json({ error: 'The quiz service is misconfigured. Please try again later.' }, 502)
     }
     if (error instanceof Anthropic.APIError) {
       console.error(`[article-quiz] Anthropic API error ${error.status}:`, error.message)

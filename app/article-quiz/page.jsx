@@ -4,7 +4,6 @@ import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
-import { apiKeyHeaders } from '@/lib/apiKey'
 import ArticleForm from './ArticleForm'
 import QuizRunner from './QuizRunner'
 import QuizResults from './QuizResults'
@@ -52,7 +51,6 @@ export default function ArticleQuizPage() {
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${session.access_token}`,
-          ...apiKeyHeaders(),
         },
         body: JSON.stringify({ text, count, difficulty }),
         signal: controller.signal,

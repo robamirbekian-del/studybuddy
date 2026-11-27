@@ -1,21 +1,29 @@
 import { NextResponse } from 'next/server'
-import { resolveApiKey } from '@/lib/apiKey'
+import { getUserFromRequest } from '@/lib/auth'
 
 export async function POST(request) {
   try {
+    // Only signed-in users may spend the server's Anthropic credits.
+    const user = await getUserFromRequest(request)
+    if (!user) {
+      return NextResponse.json({ error: 'Please log in to generate a quiz.' }, { status: 401 })
+    }
+
+    // The key lives only in the server environment (Vercel env vars / .env.local) — never in the browser.
+    const apiKey = process.env.ANTHROPIC_API_KEY
+    if (!apiKey) {
+      console.error('[generate-quiz] ANTHROPIC_API_KEY is not set')
+      return NextResponse.json(
+        { error: "Quiz generation isn't set up on the server yet. Please try again later." },
+        { status: 500 }
+      )
+    }
+
     const { text, difficulty, qType, count } = await request.json()
 
     if (!text || text.length < 50) {
       return NextResponse.json(
         { error: 'Article text too short' },
-        { status: 400 }
-      )
-    }
-
-    const apiKey = resolveApiKey(request)
-    if (!apiKey) {
-      return NextResponse.json(
-        { error: 'Add your Anthropic API key under Settings → My Account to generate quizzes.' },
         { status: 400 }
       )
     }
@@ -55,9 +63,10 @@ ${text.substring(0, 4000)}`
 
     if (!response.ok) {
       if (response.status === 401) {
+        console.error('[generate-quiz] Anthropic rejected the server API key')
         return NextResponse.json(
-          { error: 'Your Anthropic API key was rejected. Check it under Settings → My Account.' },
-          { status: 401 }
+          { error: 'The quiz service is misconfigured. Please try again later.' },
+          { status: 502 }
         )
       }
       const err = await response.json().catch(() => null)

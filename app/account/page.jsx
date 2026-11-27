@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { getApiKey, setApiKey, maskApiKey } from '@/lib/apiKey'
 
 export default function AccountPage() {
   const router = useRouter()
@@ -26,11 +25,8 @@ export default function AccountPage() {
   const [quizCount, setQuizCount] = useState(0)
   const [avgScore, setAvgScore] = useState(0)
   const [supabase, setSupabase] = useState(null)
-  const [apiKey, setApiKeyState] = useState('')
-  const [editError, setEditError] = useState('')
 
   useEffect(() => {
-    setApiKeyState(getApiKey())
     let authSubscription = null
 
     async function init() {
@@ -90,25 +86,11 @@ export default function AccountPage() {
     setEditValue(value || '')
     setEditOptions(options || null)
     setConfirmValue('')
-    setEditError('')
     setEditOpen(true)
-  }
-
-  function removeApiKey() {
-    setApiKey('')
-    setApiKeyState('')
   }
 
   async function saveEdit() {
     if (!editValue.trim()) return
-    if (editField === 'api_key') {
-      const key = editValue.trim()
-      if (!key.startsWith('sk-ant-')) { setEditError('That doesn’t look like an Anthropic key. It should start with "sk-ant-".'); return }
-      setApiKey(key)
-      setApiKeyState(key)
-      setEditOpen(false)
-      return
-    }
     setSaving(true)
     if (editField === 'password') {
       if (editValue !== confirmValue) { alert('Passwords do not match!'); setSaving(false); return }
@@ -239,19 +221,6 @@ export default function AccountPage() {
         </div>
 
         <div className="acct-section">
-          <div className="acct-section-title">AI Quiz Generation</div>
-          <div className="acct-card">
-            <div className="acct-row">
-              <div className="acct-row-left"><div className="acct-row-icon">🔑</div><div><div className="acct-row-label">Anthropic API Key</div><div className="acct-row-value">{maskApiKey(apiKey)}</div></div></div>
-              <div style={{ display:'flex', gap:8 }}>
-                {apiKey && <button className="acct-row-action" onClick={removeApiKey}>Remove</button>}
-                <button className="acct-row-action" onClick={() => openEdit('api_key','Anthropic API Key','api_key',apiKey)}>{apiKey ? 'Edit' : 'Add'}</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="acct-section">
           <div className="acct-section-title">Danger Zone</div>
           <div className="acct-card">
             <div className="acct-row">
@@ -266,17 +235,8 @@ export default function AccountPage() {
         <div className="overlay open" onClick={e => e.target === e.currentTarget && setEditOpen(false)}>
           <div className="modal" style={{ maxWidth:400 }}>
             <div className="modal-title">Edit {editLabel}</div>
-            {editType === 'api_key' ? (
-              <div className="modal-sub">Paste your key to generate quizzes. Get one at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer" style={{ color:'var(--purple)' }}>console.anthropic.com</a>. It&apos;s saved only in this browser.</div>
-            ) : (
-              <div className="modal-sub">Update your {editLabel.toLowerCase()} below.</div>
-            )}
-            {editType === 'api_key' ? (
-              <>
-                <input type="password" placeholder="sk-ant-..." autoComplete="off" autoFocus value={editValue} onChange={e => { setEditValue(e.target.value); setEditError('') }} onKeyDown={e => e.key === 'Enter' && saveEdit()} style={{ width:'100%', padding:'12px 14px', background:'var(--input-bg)', border: editError ? '2px solid var(--danger)' : '2px solid transparent', borderRadius:9, fontFamily:'Manrope', fontSize:'0.93rem', outline:'none', marginBottom: editError ? 6 : 14 }} />
-                {editError && <div style={{ color:'var(--danger)', fontSize:'0.82rem', marginBottom:14 }}>{editError}</div>}
-              </>
-            ) : editType === 'select' ? (
+            <div className="modal-sub">Update your {editLabel.toLowerCase()} below.</div>
+            {editType === 'select' ? (
               <select value={editValue} onChange={e => setEditValue(e.target.value)} className="setting-select" style={{ marginBottom:14 }}>
                 {editOptions?.map(o => <option key={o}>{o}</option>)}
               </select>
